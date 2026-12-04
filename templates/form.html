@@ -1,0 +1,20 @@
+{% extends "base.html" %}
+{% block content %}
+{% if wizard_step %}{% include "wizard_steps.html" %}{% endif %}
+<h1>{{ title }}</h1>
+{% if description %}<p class="meta">{{ description }}</p>{% endif %}
+<section class="panel form-panel">
+<form method="post" enctype="multipart/form-data">{% csrf_token %}
+{% if form.optional_fields %}
+{{ form.non_field_errors }}
+{% for field in form.standard_fields %}{% include "form_field.html" %}{% endfor %}
+<details class="mb-3"{% if form.errors %} open{% endif %}><summary>Format and scheduling options</summary>
+{% for field in form.optional_fields %}{% include "form_field.html" %}{% endfor %}
+</details>
+{% else %}{{ form.as_div }}{% endif %}
+{{ extra_form.as_div }}
+<div class="actions"><button class="btn btn-primary">{{ button|default:"Save" }}</button>
+{% block back_link %}<a class="btn btn-outline-primary" href="{% firstof back_url '/' %}">Back</a>{% endblock %}</div></form>
+{% block extra %}{% endblock %}
+</section>
+{% endblock %}

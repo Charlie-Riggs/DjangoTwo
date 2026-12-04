@@ -1,0 +1,11 @@
+<form method="get" class="panel actions">
+<input type="hidden" name="ranking" value="{{ ranking }}">
+{% if stage %}<input type="hidden" name="stage" value="{{ stage }}">{% endif %}
+{% if selected_session %}<input type="hidden" name="session" value="{{ selected_session.pk }}">{% endif %}
+<label>Round <input type="number" name="round" min="1" value="{{ request.GET.round }}"></label>
+<label>Court <select name="court"><option value="">All courts</option>{% for court in court_options %}<option value="{{ court.pk }}"{% if request.GET.court == court.pk|stringformat:"s" %} selected{% endif %}>{{ court.name }}</option>{% endfor %}</select></label>
+{% if team_options %}<label>Team <select name="team"><option value="">All teams</option>{% for team in team_options %}<option value="{{ team.pk }}"{% if request.GET.team == team.pk|stringformat:"s" %} selected{% endif %}>{{ team }}</option>{% endfor %}</select></label>{% endif %}
+<label>Player <input name="player" value="{{ request.GET.player }}"></label>
+<label>Status <select name="status"><option value="">All statuses</option>{% for value,label in outcome_options %}<option value="{{ value }}"{% if request.GET.status == value %} selected{% endif %}>{{ label }}</option>{% endfor %}</select></label>
+{% if user.is_authenticated %}<label><input type="checkbox" name="mine" value="1"{% if request.GET.mine %} checked{% endif %}> My matches only</label>{% endif %}
+<button class="btn btn-outline-primary">Filter matches</button></form>

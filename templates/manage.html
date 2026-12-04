@@ -1,0 +1,56 @@
+{% extends "base.html" %}
+{% block title %}Manage {{ event }}{% endblock %}
+{% block content %}
+<a href="{% url 'director' %}">Director workspace</a><h1 class="mt-2">{{ event }}</h1><p><span class="status-tag">{{ event.get_status_display }}</span></p>
+<div class="actions">
+{% if event.status != "canceled" %}<a class="btn btn-outline-primary" href="{% url 'reopen_registration' event.pk %}">Reopen registration</a>{% endif %}
+{% if event.status == "draft" %}<a class="btn btn-primary" href="{% url 'wizard_review' event.pk %}">Review draft</a>{% endif %}
+{% if event.status == "draft" or event.status == "open" or event.status == "closed" %}<a class="btn btn-outline-primary" href="{% url 'edit_competition' event.pk %}">Edit settings</a><a class="btn btn-primary" href="{% url 'new_division' event.pk %}">Add division</a>{% endif %}
+{% if perms.MainApp.add_competition %}<a class="btn btn-outline-primary" href="{% url 'duplicate' event.pk %}">Duplicate</a>{% endif %}
+{% if event.status == "draft" or event.status == "closed" %}<a class="btn btn-outline-primary" href="{% url 'competition_status' event.pk 'open' %}">Open registration</a>{% endif %}
+{% if event.status == "draft" %}<a class="btn btn-outline-primary" href="{% url 'competition_status' event.pk 'closed' %}">Publish with registration closed</a>{% endif %}
+{% if event.status == "open" %}<a class="btn btn-outline-primary" href="{% url 'competition_status' event.pk 'closed' %}">Close registration</a>{% endif %}
+{% if event.status == "scheduled" %}<a class="btn btn-outline-primary" href="{% url 'competition_status' event.pk 'active' %}">Start competition</a>{% endif %}
+{% if event.status == "scheduled" or event.status == "active" %}<a class="btn btn-outline-primary" href="{% url 'competition_status' event.pk 'complete' %}">Complete competition</a>{% endif %}
+{% if event.status == "complete" or event.status == "canceled" %}<a class="btn btn-outline-primary" href="{% url 'competition_status' event.pk 'archived' %}">Archive competition</a>{% elif event.status != "archived" %}<a class="btn btn-outline-danger" href="{% url 'competition_status' event.pk 'canceled' %}">Cancel competition</a>{% endif %}
+{% if event.published_at %}<a href="{{ event.get_absolute_url }}">Public registration link</a>{% endif %}
+{% if event.invite_code %}<a href="{% url 'authorize_player' event.pk %}">Authorize private registration</a>{% endif %}
+</div>
+<h2>Divisions and sessions</h2>
+<p class="meta">Available at {{ event.facility }} · {{ facility_courts|join:", " }}</p>
+{% if event.divisions.count > 1 %}<form method="post" action="{% url 'coordinate' event.pk %}">{% csrf_token %}<button class="btn btn-primary">Generate coordinated schedules</button></form>{% endif %}
+<div class="grid">{% for division in event.divisions.all %}<article class="panel"><h3>{{ division }}</h3>
+<p class="meta">{{ division.get_format_display }} · ${{ division.fee }} per player · Shared capacity {{ event.capacity }} {{ event.capacity_label }}</p>
+{% for session in division.sessions.all %}<div class="record"><a href="{% url 'update_session' division.pk session.pk %}">{{ session }}</a>
+{% if event.status == "draft" or event.status == "open" or event.status == "closed" %} · <a href="{% url 'copy_session' session.pk %}">Copy settings onward</a>{% endif %}
+<div class="meta">{{ session.starts_at|date:"M j, g:i A" }} · {% if session.game_target %}{{ session.game_target }} games per entry{% else %}Automatic game target{% endif %} · {{ session.courts.all|join:", " }}</div></div>{% endfor %}
+<div class="actions mt-2">
+{% if event.status == "draft" or event.status == "open" or event.status == "closed" %}<a href="{% url 'edit_division' event.pk division.pk %}">Edit division</a>{% endif %}<a href="{% url 'edit_session' division.pk %}">Add session</a>
+{% if event.status != "canceled" %}<a href="{% url 'reopen_division_registration' event.pk division.pk %}">Reopen division registration</a>
+<a href="{% url 'manual_roster' division.pk %}">{% if division.kind == "scramble" %}Add player manually{% else %}Add team manually{% endif %}</a>{% endif %}
+{% if event.published_at %}<a href="{% url 'division' division.pk %}">Bracket, matches and scores</a>{% endif %}
+<a href="{% url 'estimate' division.pk %}">Estimate weekly capacity</a>
+<a href="{% url 'ranking' division.pk %}">Official ranking</a>
+{% if division.kind != 'scramble' %}<a href="{% url 'seeds' division.pk %}">Seed teams</a>{% endif %}
+<form method="post" action="{% url 'generate_schedule' division.pk %}">{% csrf_token %}<button class="btn btn-primary">Generate draft schedule</button></form></div>
+{% if division.registration_override_until %}<p>Exception cutoff {{ division.registration_override_until|date:"M j, g:i A" }}</p>
+<form method="post" action="{% url 'end_division_registration_override' event.pk division.pk %}">{% csrf_token %}<button class="btn btn-outline-primary btn-sm">End division exception</button></form>{% endif %}
+{% for version in division.schedules.all %}<div class="record"><a href="{% url 'preview_schedule' version.pk %}">Schedule {{ version.pk }}</a> · {% if version.retired_at %}Retired{% elif version.published_at %}Published{% else %}Draft{% endif %}</div>{% endfor %}
+</article>{% empty %}<p>Add a division to configure skill, format, fees, and scheduling.</p>{% endfor %}</div>
+<h2>Registrations</h2>
+{% if event.registration_override_until %}<p>Registration exception cutoff {{ event.registration_override_until|date:"M j, Y, g:i A" }} Central time.</p>
+<form method="post" action="{% url 'end_registration_override' event.pk %}">{% csrf_token %}<button class="btn btn-outline-primary">End registration exception</button></form>
+{% elif event.registration_opens and event.registration_closes %}<p class="meta">Standard window {{ event.registration_opens|date:"M j, Y, g:i A" }} to {{ event.registration_closes|date:"M j, Y, g:i A" }} Central time.</p>{% endif %}
+{% if financial %}<p>{{ financial.count }} paid or review registrations · ${{ financial.gross|floatformat:2 }} gross collected <a href="{% url 'director_payments' %}?competition={{ event.pk }}">Review payments</a></p>{% endif %}
+<div class="panel">
+{% for item in registrations %}<div class="record"><strong>{{ item }}</strong> · {{ item.division }} · {{ item.team|default:"Unpaired" }} · {% if item.withdrawn_at %}Withdrawn{% elif item.paid_at %}Paid{% elif item.fee %}Payment due{% else %}Free{% endif %}</div>{% empty %}<p>No registrations yet.</p>{% endfor %}
+{% if registrations %}<form class="actions mt-3" method="post" action="{% url 'pair_players' event.pk %}">{% csrf_token %}
+<label>Player one <select name="first" required><option value="">Choose</option>{% for item in registrations %}{% if not item.team and not item.withdrawn_at and item.division.kind != "scramble" %}<option value="{{ item.pk }}">{{ item }} · {{ item.division }}</option>{% endif %}{% endfor %}</select></label>
+<label>Player two <select name="second" required><option value="">Choose</option>{% for item in registrations %}{% if not item.team and not item.withdrawn_at and item.division.kind != "scramble" %}<option value="{{ item.pk }}">{{ item }} · {{ item.division }}</option>{% endif %}{% endfor %}</select></label><button class="btn btn-outline-primary">Assign partners</button></form>{% endif %}
+</div>
+<h2>Participation requests</h2><div class="panel">{% for item in requests %}<div class="record">
+<p><strong>{{ item.registration }}</strong> · {% if item.match and item.substitute %}Substitution with {{ item.substitute.get_full_name|default:item.substitute.username }} for match {{ item.match.pk }}{% elif item.match %}Absence for match {{ item.match.pk }}{% else %}Withdrawal{% endif %}</p><p>{{ item.reason }}</p>
+<form class="actions" method="post" action="{% url 'resolve_participation' item.pk %}">{% csrf_token %}
+<button class="btn btn-primary" name="action" value="approve">Approve</button><button class="btn btn-outline-primary" name="action" value="decline">Decline</button></form></div>{% empty %}<p>No pending requests.</p>{% endfor %}</div>
+<h2>Recent activity</h2><div class="panel">{% for item in audit %}<div class="record">{{ item.created_at|date:"M j, g:i A" }} · {{ item.actor }} · {{ item.action }}{% if item.display_details %} · {{ item.display_details }}{% endif %}</div>{% empty %}<p>No activity recorded.</p>{% endfor %}</div>
+{% endblock %}

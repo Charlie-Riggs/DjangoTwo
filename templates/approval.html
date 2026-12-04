@@ -1,0 +1,35 @@
+{% extends "base.html" %}
+{% block title %}Publication approval{% endblock %}
+{% block content %}
+<a href="{% url 'ai_chat' %}">AI assistant</a><h1 class="mt-2">{% if publication %}Review publication{% else %}Review proposed action{% endif %}</h1>
+<section class="panel"><h2>{{ event }}</h2><p>{{ event.start_date }} – {{ event.end_date }} · {{ event.facility }} · Capacity {{ event.capacity }} {{ event.capacity_label }}</p>
+<p>Current status {{ event.get_status_display }}.</p>
+<p>Registration access is {% if event.invite_code %}private by code{% else %}public{% endif %}. Fees are nonrefundable by default.</p>
+{% for division in event.divisions.all %}<div class="record"><h3>{{ division }}</h3>
+<p>{{ division.get_format_display }} · Shared capacity {{ event.capacity }} {{ event.capacity_label }} · ${{ division.fee }} per player</p>
+{% for session in division.sessions.all %}<div>{{ session }} · {{ session.starts_at|date:"M j, g:i A" }} · {% if session.game_target %}{{ session.game_target }} games per entry{% else %}Automatic game target{% endif %} · Courts {% for court in session.courts.all %}{{ court.name }}{% if not forloop.last %}, {% endif %}{% endfor %}</div>{% empty %}<p class="meta">No sessions configured.</p>{% endfor %}
+</div>{% endfor %}
+{% if item.schedule %}<p><a href="{% url 'preview_schedule' item.schedule_id %}">Review {{ item.schedule.matches.count }} match assignments</a>. Availability is rechecked at confirmation.</p>
+{% elif item.action == "open" %}<p>This action publishes the competition and opens registration.</p>
+{% elif item.action == "closed" %}<p>This action publishes the competition with registration closed.</p>
+{% elif item.action == "canceled" %}<p>This action cancels the competition and notifies registered players. Payments remain available for manual review.</p>
+{% elif item.action == "archived" %}<p>This action archives the competition and preserves its records.</p>
+{% elif match %}<p><a href="{{ match.get_absolute_url }}">Match {{ match.pk }}</a> · Current result {{ match.get_outcome_display }}{% if match.score_a != None %} {{ match.score_a }}–{{ match.score_b }}{% endif %}</p>
+<p>Proposed result {% if item.payload.action == "score" %}{{ item.payload.a }}–{{ item.payload.b }}{% elif item.payload.action == "forfeit_a" %}Side A forfeits{% elif item.payload.action == "forfeit_b" %}Side B forfeits{% else %}Double forfeit{% endif %}. {{ item.payload.reason }}</p>
+{% elif participation %}<p>Approve {{ participation.substitute.get_full_name|default:participation.substitute.username }} to substitute for {{ participation.registration }} in <a href="{{ participation.match.get_absolute_url }}">match {{ participation.match_id }}</a>.</p>
+{% endif %}
+{% if review_rows %}<h3>Scheduling capacity</h3>{% for detail in review_rows %}<div class="record">
+<strong>{{ detail.division }}</strong> · {{ detail.count }} {% if detail.actual %}eligible entries{% else %}hypothetical entries at capacity{% endif %}
+{% for row in detail.windows %}<div>
+{{ row.name }} · {{ row.slots }} court slots
+{% if row.target %} · {{ row.matches_required }} games needed
+{% if row.feasible_by_capacity %} · Within estimated court capacity{% else %} · Review game targets or court availability{% endif %}
+{% else %} · Games depend on format and roster{% endif %}
+</div>{% empty %}<div>No session windows configured.</div>{% endfor %}</div>{% endfor %}{% endif %}
+<p class="meta">Approval expires {{ item.expires_at|date:"M j, Y, g:i A" }}.</p>
+</section>
+{% if item.state == "pending" %}<form class="actions" method="post">{% csrf_token %}
+<button name="action" value="confirm" class="btn btn-primary">{% if publication %}Confirm publication{% else %}Confirm action{% endif %}</button>
+<a class="btn btn-outline-primary" href="{% url 'manage_competition' event.pk %}">{% if publication %}Return to draft{% else %}Return to competition{% endif %}</a>
+<button name="action" value="cancel" class="btn btn-outline-danger">Cancel approval</button></form>{% else %}<p>{{ item.state|capfirst }}</p>{% endif %}
+{% endblock %}

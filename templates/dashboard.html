@@ -1,0 +1,34 @@
+{% extends "base.html" %}
+{% block title %}Dashboard{% endblock %}
+{% block content %}
+<h1>Your dashboard</h1>
+<div class="actions"><a class="btn btn-outline-primary" href="{% url 'profile' %}">Edit profile</a><a class="btn btn-outline-primary" href="{% url 'password_change' %}">Change password</a><a class="btn btn-outline-primary" href="{% url 'payment_history' %}">Payment history</a>
+{% if managed or can_create %}<a class="btn btn-primary" href="{% url 'director' %}">Director workspace</a>{% endif %}</div>
+{% if invitations %}<h2>Partner invitations</h2><div class="panel">{% for invite in invitations %}<div class="record">
+<p>{{ invite.registration }} invited you to {{ invite.registration.competition }} · {{ invite.registration.division }}</p>
+<form class="actions" method="post" action="{% url 'invitation_response' invite.pk %}">{% csrf_token %}<button name="action" value="accept" class="btn btn-primary">Accept invitation</button><button name="action" value="decline" class="btn btn-outline-primary">Decline</button></form>
+</div>{% endfor %}</div>{% endif %}
+{% if action_matches %}<h2>Scores to enter or confirm</h2><div class="panel">{% for match, action in action_matches %}<div class="record">
+<strong>{{ match.schedule.division.competition }}</strong> · {{ match.session }} · {{ match.court.name }}
+<a class="btn btn-primary" href="{{ action.1 }}">{{ action.0 }}</a>
+</div>{% endfor %}</div>{% endif %}
+<h2>My competitions</h2>
+<div class="grid">{% for registration in registrations %}<article class="panel">
+<h3><a href="{{ registration.competition.get_absolute_url }}">{{ registration.competition }}</a></h3>
+<p>{{ registration.division }}</p>
+{% if registration.competition.published_at %}<p><a class="btn btn-outline-primary" href="{% url 'division' registration.division_id %}">Bracket, matches and scores</a></p>{% endif %}
+<p><span class="status-tag">{% if registration.withdrawn_at %}Withdrawn{% elif registration.payment.state == "payment_review" %}Payment under review
+{% elif registration.payment.state == "refunded" %}Refunded
+{% elif registration.paid_at %}Paid{% elif registration.fee %}Payment due · ${{ registration.fee }}{% else %}Confirmed · Free{% endif %}</span></p>
+{% if registration.team %}<p>{{ registration.team }}</p>{% elif registration.division.kind != 'scramble' %}<p class="meta">Waiting for a partner</p>{% endif %}
+{% if not registration.withdrawn_at %}<div class="actions">
+{% if registration.fee and not registration.paid_at and registration.competition.status != 'canceled' and registration.payment.state != 'payment_review' and registration.payment.state != 'refunded' %}
+{% if registration.division.registration_is_open or registration.director_added %}<form method="post" action="{% url 'checkout' registration.pk %}">{% csrf_token %}
+{% if not registration.acknowledged_at %}<label><input type="checkbox" name="acknowledge" value="yes" required> I understand that registration fees are nonrefundable by default.</label>{% endif %}
+<button class="btn btn-primary">Secure checkout</button></form>{% endif %}{% endif %}
+{% if not registration.team and registration.division.kind != 'scramble' %}<a href="{% url 'invite' registration.pk %}">Invite partner</a>{% endif %}
+<a href="{% url 'participation' registration.pk %}">Request a change</a></div>{% endif %}
+</article>{% empty %}<p class="meta">You have no competition registrations.</p>{% endfor %}</div>
+<h2>Upcoming matches</h2><div class="panel">{% include "match_table.html" with link_matches=True %}</div>
+<h2>Previous matches</h2><div class="panel">{% include "match_table.html" with link_matches=True matches=previous_matches %}</div>
+{% endblock %}

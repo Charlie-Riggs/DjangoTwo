@@ -1,0 +1,9 @@
+{% extends "base.html" %}
+{% block title %}Notifications{% endblock %}
+{% block content %}<a href="{% url 'dashboard' %}">Back to dashboard</a>
+<h1>Notifications</h1>
+{% if items %}<form method="post">{% csrf_token %}<button class="btn btn-outline-primary">Mark all as read</button></form>{% endif %}
+<section class="panel">{% for item in items %}<article class="record">
+{% if item.url %}<a href="{{ item.url }}">{{ item.text }}</a>{% else %}{{ item.text }}{% endif %}
+<div class="meta">{{ item.created_at|date:"M j, g:i A" }}{% if not item.read_at %} · Unread{% endif %}</div></article>{% empty %}<p>No notifications.</p>{% endfor %}</section>
+{% endblock %}

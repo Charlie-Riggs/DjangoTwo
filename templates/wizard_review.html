@@ -1,0 +1,22 @@
+{% extends "base.html" %}
+{% block title %}Review competition draft{% endblock %}
+{% block content %}
+{% include "wizard_steps.html" %}
+<h1>Review {{ event }}</h1>
+<p>{{ event.get_kind_display }} · {{ event.facility }} · {{ event.start_date }} – {{ event.end_date }} · {{ event.capacity }} {{ event.capacity_label }} maximum</p>
+{% if event.registration_opens and event.registration_closes %}<p>Registration window {{ event.registration_opens|date:"M j, Y, g:i A" }} to {{ event.registration_closes|date:"M j, Y, g:i A" }} Central time.</p>{% endif %}
+<p>Registration is {% if event.invite_code %}restricted to players with a join code or authorization{% else %}public{% endif %}. Fees are charged per player and nonrefundable by default.</p>
+<div class="actions"><a href="{% url 'edit_competition' event.pk %}?wizard=1">Edit competition details</a><a href="{% url 'manage_competition' event.pk %}">Return to management</a>
+{% if event.status == "draft" %}<a href="{% url 'new_division' event.pk %}?wizard=1">Add another division</a>{% endif %}</div>
+<h2>Divisions</h2>
+<div class="grid">{% for division in event.divisions.all %}<section class="panel">
+<h3>{{ division }}</h3><p>{{ division.get_format_display }} · ${{ division.fee }} per player · Shared capacity {{ event.capacity }} {{ event.capacity_label }}</p>
+<p class="meta">Official ranking by {{ division.get_ranking_display|lower }}. Ties use point differential. Forfeits award no points.</p>
+{% for session in division.sessions.all %}<div class="record"><a href="{% url 'update_session' division.pk session.pk %}?wizard=1">{{ session }}</a>
+<div>{{ session.starts_at|date:"M j, g:i A" }} – {{ session.ends_at|date:"g:i A" }} · {{ session.courts.all|join:", " }} · {% if session.game_target %}{{ session.game_target }} games per entry{% else %}Automatic game target{% endif %}</div></div>
+{% empty %}<p class="notice">No sessions configured.</p>{% endfor %}
+<div class="actions"><a href="{% url 'edit_division' event.pk division.pk %}?wizard=1">Edit division</a><a href="{% url 'edit_session' division.pk %}?wizard=1">Add session</a></div>
+</section>{% empty %}<p>Add a division to continue.</p>{% endfor %}</div>
+{% if event.status == "draft" and event.divisions.exists %}<div class="panel form-panel"><form method="post">{% csrf_token %}{{ form.as_div }}<div class="actions"><button class="btn btn-primary">Publish competition</button>
+{% if wizard_division %}{% with session=wizard_division.sessions.first %}<a class="btn btn-outline-primary" href="{% if session %}{% url 'update_session' wizard_division.pk session.pk %}{% else %}{% url 'edit_session' wizard_division.pk %}{% endif %}?wizard=1">Back to sessions</a>{% endwith %}{% endif %}</div></form></div>{% endif %}
+{% endblock %}

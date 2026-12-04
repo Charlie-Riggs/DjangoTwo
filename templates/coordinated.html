@@ -1,0 +1,8 @@
+{% extends "base.html" %}
+{% block title %}Coordinated schedule review{% endblock %}
+{% block content %}
+<a href="{% url 'manage_competition' event.pk %}">{{ event }}</a>
+<h1 class="mt-2">Review coordinated schedules</h1>
+<div class="panel">{% for version in versions %}<div class="record"><a href="{% url 'preview_schedule' version.pk %}">{{ version.division }} · {{ version.matches.count }} records</a></div>{% endfor %}</div>
+<form class="actions" method="post">{% csrf_token %}<label><input type="checkbox" name="confirm" value="yes" required> Confirm publication for all listed divisions.</label><button class="btn btn-primary">Publish together</button></form>
+{% endblock %}

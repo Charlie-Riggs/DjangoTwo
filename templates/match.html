@@ -1,0 +1,23 @@
+{% extends "base.html" %}
+{% block title %}Match details{% endblock %}
+{% block content %}
+<a href="{% url 'division' division.pk %}">{{ division }}</a>
+{% if has_bracket %} · <a href="{% url 'bracket' match.schedule_id %}">Back to bracket</a>{% endif %}
+<h1 class="mt-2">Match details</h1>
+<p class="meta">{{ match.stage }} · {{ match.session }} · Round {{ match.round_number }} · {{ match.starts_at|date:"M j, g:i A" }} · {{ match.court.name|default:"Court to be assigned" }}</p>
+<div class="grid">
+<article class="panel"><h2>Side A{% if match.team_a %} · {{ match.team_a }}{% endif %}</h2>
+{% for player in match.participants.all %}{% if player.side == 1 %}<div>{{ player.actual_player.get_full_name|default:player.actual_player.username }}{% if player.actual_player_id != player.registration.player_id %} substituting for {{ player.registration }}{% endif %}</div>{% endif %}{% endfor %}</article>
+<article class="panel"><h2>Side B{% if match.team_b %} · {{ match.team_b }}{% endif %}</h2>
+{% for player in match.participants.all %}{% if player.side == 2 %}<div>{{ player.actual_player.get_full_name|default:player.actual_player.username }}{% if player.actual_player_id != player.registration.player_id %} substituting for {{ player.registration }}{% endif %}</div>{% endif %}{% endfor %}</article>
+</div>
+<div class="panel"><h2>Result</h2><p class="scoreline">{% if match.outcome == "complete" %}{{ match.score_a }} – {{ match.score_b }}{% else %}{{ match.get_outcome_display }}{% endif %}</p>
+{% if match.outcome == "forfeit" %}<p>Side {% if match.winner == 1 %}A{% else %}B{% endif %} wins by forfeit.</p>{% endif %}
+{% if match.advancement_side %}<p>Director ruling advances side {% if match.advancement_side == 1 %}A{% else %}B{% endif %}.</p>{% endif %}
+{% if pending %}<p>Submitted score {{ pending.score_a }} – {{ pending.score_b }} · {{ pending.state|capfirst }}</p>{% endif %}
+<div class="actions">
+{% if can_score and match.outcome == "scheduled" and not pending %}<a class="btn btn-primary" href="{% url 'submit_score' match.pk %}">Submit score</a>{% endif %}
+{% if can_score and pending.state == "pending" and pending.side != entry.side %}<form class="actions" method="post" action="{% url 'score_response' match.pk %}">{% csrf_token %}<button name="action" value="confirm" class="btn btn-primary">Confirm score</button><button name="action" value="dispute" class="btn btn-outline-primary">Dispute</button></form>{% endif %}
+{% if manager and division.allow_substitutes and match.outcome == "scheduled" and match.participants.count == 4 and not pending %}<a class="btn btn-outline-primary" href="{% url 'director_substitute' match.pk %}">Assign substitute</a>{% endif %}
+{% if manager and match.outcome != "bye" and match.participants.count == 4 %}<a class="btn btn-outline-primary" href="{% url 'official_score' match.pk %}">Record official result</a>{% endif %}</div>
+</div>{% endblock %}

@@ -1,0 +1,6 @@
+<div class="mb-3">
+{{ field.errors }}
+{% if field.use_fieldset %}<fieldset><legend class="fs-6 fw-semibold">{{ field.label }}</legend>{{ field }}</fieldset>
+{% else %}{{ field.label_tag }}{{ field }}{% endif %}
+{% if field.help_text %}<div class="helptext" id="{{ field.auto_id }}_helptext">{{ field.help_text }}</div>{% endif %}
+</div>

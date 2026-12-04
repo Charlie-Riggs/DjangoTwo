@@ -1,0 +1,23 @@
+{% extends "base.html" %}
+{% block title %}Schedule preview{% if version.published_at and not version.retired_at %}<form class="actions mt-3" method="post" action="{% url 'reschedule_future' version.pk %}">{% csrf_token %}
+<label><input type="checkbox" name="confirm" value="yes" required> Confirm rescheduling future unlocked matches.</label><button class="btn btn-outline-primary">Reschedule future matches</button></form>{% endif %}
+{% endblock %}
+{% block content %}
+<a href="{% url 'manage_competition' version.division.competition_id %}">{{ version.division.competition }}</a>
+<h1 class="mt-2">{{ version.division }} schedule</h1>
+<p><span class="status-tag">{% if version.retired_at %}Retired{% elif version.published_at %}Published{% else %}Draft{% endif %}</span></p>
+<p class="meta">{{ summary.entrants }} currently eligible entries · {{ summary.games }} assigned games · {{ summary.byes }} byes · {{ version.division.match_minutes }} minutes per game</p>
+{% if version.pool_assignments %}<div class="actions">{% for pool, teams in version.pool_assignments.items %}<span class="status-tag">{{ pool }} · {{ teams|length }} teams</span>{% endfor %}</div>{% endif %}
+<p><a href="{% url 'schedule_csv' version.pk %}">Download schedule CSV</a></p>
+<div class="panel">{% include "match_table.html" with edit_matches=True %}</div>
+{% if version.division.format == 'partial' and not version.retired_at %}<a class="btn btn-outline-primary mb-2" href="{% url 'add_manual_match' version.pk %}">Add matchup</a>{% endif %}
+<div class="panel"><h2>Session utilization</h2>{% for row in summary.sessions %}<div class="record">{{ row.name }} · {{ row.rounds }} used rounds · {{ row.used }} of {{ row.slots }} court slots · Finishes {{ row.last|date:"M j, g:i A"|default:"—" }}</div>{% endfor %}
+{% if summary.appearances %}<details><summary>Games per entry</summary>{% for name, count in summary.appearances %}<div>{{ name }} · {{ count }}</div>{% endfor %}</details>{% endif %}
+{% if summary.opponents %}<details><summary>Opponent meetings</summary>{% for names, count in summary.opponents %}<div>{{ names.0 }} vs {{ names.1 }} · {{ count }}</div>{% endfor %}</details>{% endif %}
+{% if summary.partners %}<details><summary>Partner meetings</summary>{% for names, count in summary.partners %}<div>{{ names.0 }} / {{ names.1 }} · {{ count }}</div>{% endfor %}</details>{% endif %}</div>
+{% if not version.published_at %}<form class="actions" method="post" action="{% url 'publish_schedule' version.pk %}">{% csrf_token %}
+<label><input type="checkbox" name="confirm" value="yes" required> I confirm this schedule is ready to publish.</label><button class="btn btn-primary">Publish schedule</button></form>
+{% elif not version.retired_at and can_advance %}<a class="btn btn-primary" href="{% url 'advance_pools' version.pk %}">Advance pools to playoffs</a>{% endif %}
+{% if version.published_at and not version.retired_at %}<form class="actions mt-3" method="post" action="{% url 'reschedule_future' version.pk %}">{% csrf_token %}
+<label><input type="checkbox" name="confirm" value="yes" required> Confirm rescheduling future unlocked matches.</label><button class="btn btn-outline-primary">Reschedule future matches</button></form>{% endif %}
+{% endblock %}

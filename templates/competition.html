@@ -1,0 +1,18 @@
+{% extends "base.html" %}
+{% block title %}{{ event.name }}{% endblock %}
+{% block content %}
+{% if event.kind == "league" %}<a href="{% url 'leagues' %}">Back to leagues</a>{% else %}<a href="{% url 'tournaments' %}">Back to tournaments</a>{% endif %}
+<div class="eyebrow">{{ event.get_kind_display }} · {{ event.facility }}</div><h1>{{ event.name }}</h1>
+<p class="meta">{{ event.start_date|date:"M j, Y" }} – {{ event.end_date|date:"M j, Y" }}</p>
+<span class="status-tag">{{ event.get_status_display }}</span>
+{% if event.description %}<p class="mt-3">{{ event.description|linebreaksbr }}</p>{% endif %}
+{% if manager %}<a class="btn btn-outline-primary mt-3" href="{% url 'manage_competition' event.pk %}">Manage competition</a>{% endif %}
+<h2>Divisions</h2>
+<div class="grid">{% for division in event.divisions.all %}
+<article class="panel"><div class="eyebrow">{{ division.get_skill_display }}</div><h3 class="mt-2">{{ division.get_kind_display }}</h3>
+<p class="meta">{{ division.get_format_display }} · {% if division.fee %}${{ division.fee }} per player{% else %}Free{% endif %}</p>
+<div class="actions">
+{% if event.published_at %}<a class="btn btn-outline-primary" href="{% url 'division' division.pk %}">Bracket, matches and results</a>{% endif %}
+{% if division.registration_is_open %}<a class="btn btn-primary" href="{% url 'register_division' division.pk %}">Register{% if event.invite_code %} with a code{% endif %}</a>{% endif %}
+</div></article>{% empty %}<p>No divisions have been configured.</p>{% endfor %}</div>
+{% endblock %}

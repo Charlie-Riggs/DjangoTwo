@@ -1,0 +1,12 @@
+<div class="table-responsive"><table class="table table-hover">
+<thead><tr><th scope="col">Session / Round</th><th scope="col">Start</th><th scope="col">Court</th><th scope="col">Stage</th><th scope="col">Match</th><th scope="col">Result</th>{% if edit_matches %}<th scope="col">Assignment</th>{% endif %}</tr></thead>
+<tbody>{% for game in matches %}<tr>
+<td>{{ game.session }} · {{ game.round_number }}</td><td>{{ game.starts_at|date:"M j, g:i A"|default:"—" }}</td><td>{{ game.court.name|default:"—" }}</td><td>{{ game.stage }}</td>
+<td>{% if version.published_at and not version.retired_at or link_matches %}<a href="{{ game.get_absolute_url }}">{% endif %}
+{% if game.team_a or game.team_b %}{{ game.team_a|default:"TBD" }} vs {{ game.team_b|default:"TBD" }}
+{% elif game.stage == "Scramble" %}{% for player in game.participants.all %}{% if player.side == 1 %}{{ player.registration }}{% endif %} {% endfor %} vs {% for player in game.participants.all %}{% if player.side == 2 %}{{ player.registration }}{% endif %} {% endfor %}
+{% else %}Match {{ game.pk }} · Teams pending{% endif %}
+{% if version.published_at and not version.retired_at or link_matches %}</a>{% endif %}</td>
+<td>{% if game.outcome == "complete" %}{{ game.score_a }}–{{ game.score_b }}{% else %}{{ game.get_outcome_display }}{% endif %} {% if game.score_action %}<a class="btn btn-outline-primary btn-sm" href="{{ game.score_action.1 }}">{{ game.score_action.0 }}</a>{% endif %}</td>
+{% if edit_matches %}<td>{% if game.outcome == "scheduled" and game.starts_at and not game.slots.exists and not game.destinations.exists and not game.pool_seeds.exists and not version.retired_at %}<a href="{% url 'move_match' game.pk %}">Move or lock</a>{% if game.locked %} · Locked{% elif version.division.format == 'partial' %} · <a href="{% url 'edit_manual_match' version.pk game.pk %}">Change matchup</a>{% endif %}{% endif %}</td>{% endif %}
+</tr>{% empty %}<tr><td colspan="6">No matches to show.</td></tr>{% endfor %}</tbody></table></div>

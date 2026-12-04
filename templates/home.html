@@ -1,0 +1,10 @@
+{% extends "base.html" %}
+{% block content %}
+<section class="hero"><div class="court-art" aria-hidden="true"></div>
+<h1>Waco Regional <span class="accent">Pickleball</span></h1>
+<p>Find your next competition, check your court assignment, and follow results as they’re confirmed.</p>
+<div class="actions"><a class="btn btn-lime" href="{% url 'leagues' %}">Browse leagues</a><a class="btn btn-outline-light" href="{% url 'tournaments' %}">Browse tournaments</a></div>
+</section>
+<h2>Competitions</h2>
+{% include "event_cards.html" %}
+{% endblock %}

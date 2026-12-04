@@ -1,0 +1,12 @@
+{% extends "base.html" %}
+{% block title %}AI assistant{% endblock %}
+{% block content %}
+<a href="{% url 'director' %}">Director workspace</a><h1 class="mt-2">Waco Regional Pickleball Assistant</h1>
+<p class="meta">Configure drafts, generate schedules, and look up competition information. Publication requires your explicit approval.</p>
+{% if pending %}<h2>Awaiting approval</h2><div class="panel">{% for item in pending %}<div class="record"><a href="{% url 'ai_approval' item.pk %}">Review action for {{ item.competition }}</a></div>{% endfor %}</div>{% endif %}
+{% if configured %}
+<div class="panel form-panel"><form method="post">{% csrf_token %}<label for="id_message">Message</label><textarea id="id_message" name="message" maxlength="2500" rows="4" required></textarea><button class="btn btn-primary mt-2">Send message</button></form></div>
+{% else %}<p class="notice">The assistant needs an OpenAI API key configured on the server.</p>{% endif %}
+{% if history %}<h2>Conversation</h2><div class="panel">{% for item in history %}<article class="record"><h3>{% if item.role == "user" %}You{% else %}Assistant{% endif %}</h3><div class="chat-entry">{{ item.text }}</div></article>{% endfor %}</div>{% endif %}
+{% if executions %}<h2>Recorded actions</h2><div class="panel">{% for item in executions %}{% if item.result.url %}<div class="record"><a href="{{ item.result.url }}">Review {{ item.name }} result</a></div>{% endif %}{% endfor %}</div>{% endif %}
+{% endblock %}

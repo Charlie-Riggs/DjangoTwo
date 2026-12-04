@@ -1,0 +1,13 @@
+{% extends "base.html" %}
+{% block title %}Director workspace{% endblock %}
+{% block content %}<a href="{% url 'dashboard' %}">Back to dashboard</a><h1>Director workspace</h1>
+<div class="actions">
+{% if can_create %}<a class="btn btn-primary" href="{% url 'new_competition' %}">Create competition</a>{% endif %}
+{% if can_create or events %}<a class="btn btn-outline-primary" href="{% url 'ai_chat' %}">AI assistant</a>{% endif %}
+{% if perms.payments.view_payment %}<a class="btn btn-outline-primary" href="{% url 'director_payments' %}">Payments</a>{% endif %}
+{% if user.is_staff %}<a class="btn btn-outline-primary" href="{% url 'admin:index' %}">Django administration</a>{% endif %}
+</div>
+<h2>Managed competitions</h2>
+<div class="grid">{% for event in events %}<article class="panel"><div class="eyebrow">{{ event.get_kind_display }}</div>
+<h3 class="mt-2"><a href="{% url 'manage_competition' event.pk %}">{{ event }}</a></h3><span class="status-tag">{{ event.get_status_display }}</span></article>
+{% empty %}<p class="meta">No assigned competitions.</p>{% endfor %}</div>{% endblock %}

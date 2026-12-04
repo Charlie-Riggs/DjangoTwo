@@ -1,0 +1,8 @@
+<div class="grid">
+{% for event in events %}
+<article class="panel"><div class="eyebrow">{{ event.get_kind_display }}</div>
+<h3 class="mt-2"><a href="{{ event.get_absolute_url }}">{{ event.name }}</a></h3>
+<p class="meta mb-2">{{ event.start_date|date:"M j" }} – {{ event.end_date|date:"M j, Y" }} · {{ event.facility }}</p>
+<span class="status-tag">{{ event.get_status_display }}</span></article>
+{% empty %}<p class="meta">No competitions are currently listed.</p>{% endfor %}
+</div>

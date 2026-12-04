@@ -1,0 +1,14 @@
+{% extends "base.html" %}
+{% block content %}
+{% if director %}<a href="{% url 'director' %}">Back to director workspace</a>{% else %}<a href="{% url 'dashboard' %}">Back to dashboard</a>{% endif %}
+<h1>{{ title }}</h1><p class="meta">Registration fees are charged per player and are nonrefundable by default.</p>
+{% if director %}{% include "payment_filters.html" %}{% endif %}
+<section class="panel">{% for item in payments %}<article class="record"><h3>{{ item.registration.competition }}</h3>
+<p>{% if director %}{{ item.registration }} · {% endif %}${{ item.amount }} {{ item.currency|upper }} · <span class="status-tag">{{ item.state|capfirst }}</span></p>
+{% if director and perms.payments.add_refund and item.intent_id and item.refundable_cents > 0 and item.state != "pending" %}
+<p class="meta">Refunded ${{ item.refunded_amount|floatformat:2 }} · Available to refund ${{ item.refundable_amount|floatformat:2 }}</p>
+<form class="actions" method="post" action="{% url 'refund' item.pk %}">{% csrf_token %}
+<label>Refund amount <input name="amount" type="number" min="0.01" step="0.01" placeholder="Full remaining balance"></label>
+<label>Exceptional refund reason <input name="reason" maxlength="500" required></label><label><input type="checkbox" name="confirm" value="yes" required> Confirm refund</label><button class="btn btn-outline-danger">Request Stripe refund</button></form>
+{% endif %}</article>{% empty %}<p>No payment records.</p>{% endfor %}</section>
+{% endblock %}

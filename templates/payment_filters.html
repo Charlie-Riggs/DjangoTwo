@@ -1,0 +1,9 @@
+<form method="get" class="panel actions">
+<label>Competition <select name="competition"><option value="">All competitions</option>{% for event in competitions %}<option value="{{ event.pk }}"{% if request.GET.competition == event.pk|stringformat:"s" %} selected{% endif %}>{{ event }}</option>{% endfor %}</select></label>
+<label>Division <select name="division"><option value="">All divisions</option>{% for event in competitions %}{% for division in event.divisions.all %}<option value="{{ division.pk }}"{% if request.GET.division == division.pk|stringformat:"s" %} selected{% endif %}>{{ event }} · {{ division }}</option>{% endfor %}{% endfor %}</select></label>
+<label>Player username <input name="player" value="{{ request.GET.player }}"></label>
+<label>Team <input name="team" value="{{ request.GET.team }}"></label>
+<label>Status <input name="state" value="{{ request.GET.state }}"></label>
+<button class="btn btn-outline-primary">Filter payments</button><button class="btn btn-outline-primary" name="export" value="csv">Download payments CSV</button>
+</form>
+<p>Successful {{ successful }} · Pending {{ pending }} · Failed {{ failed }} · Gross ${{ gross|floatformat:2 }} · Refunded ${{ refunded|floatformat:2 }} · Net ${{ net|floatformat:2 }} before processing fees</p>

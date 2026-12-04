@@ -1,0 +1,15 @@
+{% extends "base.html" %}
+{% block title %}Weekly capacity estimate{% endblock %}
+{% block content %}
+<a href="{% url 'manage_competition' division.competition_id %}">{{ division.competition }}</a><h1 class="mt-2">Weekly capacity estimate</h1>
+<p>{{ division }} · Enter {% if division.kind == 'scramble' %}players{% else %}teams{% endif %} for a provisional estimate.</p>
+<div class="panel form-panel"><form method="get">{{ form.as_div }}<button class="btn btn-primary" name="action" value="estimate">Calculate capacity</button>
+<button class="btn btn-outline-primary" name="action" value="plan">Preview hypothetical matchups</button></form></div>
+{% if rows %}<div class="panel table-responsive"><table class="table"><thead><tr><th>Session</th><th>Games per entry</th><th>Courts</th><th>Rounds</th><th>Slots</th><th>Required matches</th><th>Capacity</th></tr></thead><tbody>
+{% for row in rows %}<tr><th>{{ row.name }}</th><td>{{ row.target }}</td><td>{{ row.courts }}</td><td>{{ row.rounds_available }}</td><td>{{ row.slots }}</td><td>{{ row.matches_required|default_if_none:"Automatic" }}</td><td>{% if not row.target %}Requires roster{% elif row.feasible_by_capacity %}Within court capacity{% else %}Adjust target, courts, or duration{% endif %}</td></tr>{% endfor %}
+</tbody></table></div><p class="meta">Final scheduling validates actual entrants, time overlaps, and matchup constraints.</p>{% endif %}
+{% if plan %}<h2>Hypothetical assignments</h2><p class="meta">These matchups use fictional entries and cannot be published.</p>
+<div class="panel table-responsive"><table class="table"><thead><tr><th>Session</th><th>Stage</th><th>Round</th><th>Start time</th><th>Court</th><th>Matchup</th></tr></thead><tbody>
+{% for game in plan %}<tr><th>{{ game.name }}</th><td>{{ game.stage }}</td><td>{{ game.round }}</td><td>{{ game.start }}</td><td>{{ game.court }}</td><td>{{ game.a }} vs {{ game.b }}</td></tr>{% endfor %}
+</tbody></table></div>{% endif %}
+{% endblock %}

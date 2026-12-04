@@ -1,0 +1,23 @@
+{% extends "base.html" %}
+{% block title %}Tournament bracket{% endblock %}
+{% block content %}
+<a href="{% url 'division' version.division_id %}">{{ version.division }}</a>
+<h1 class="mt-2">Tournament bracket</h1>
+<p class="meta">{{ version.division.competition }}</p>
+{% if placements %}
+<section class="panel"><h2>Final placements</h2>
+{% for rank, team in placements %}<div class="record">{{ rank }} · {{ team }}</div>{% endfor %}</section>
+{% endif %}
+<div class="bracket" aria-label="Bracket stages">
+{% for column, games in columns.items %}<section class="bracket-round">
+<h2>{{ column.0 }}{% if column.0 == "Playoffs" or 'bracket' in column.0 %} · Round {{ column.1 }}{% endif %}</h2>
+{% for game, sources, seeds in games %}<article class="panel">
+<div class="meta"><a href="{{ game.get_absolute_url }}">Match {{ game.pk }}</a> · {{ game.get_outcome_display }}</div>
+<div class="record {% if game.winner == 1 %}fw-bold{% endif %}">
+{% if game.team_a %}{{ game.team_a }}{% elif seeds.1 %}{{ seeds.1.pool }} · Place {{ seeds.1.position }}{% elif sources.1 %}{% if sources.1.receives_loser %}Loser{% else %}Winner{% endif %} of <a href="{% url 'match' sources.1.source_id %}">match {{ sources.1.source_id }}</a>{% else %}Bye{% endif %}{% if game.score_a != None %} · {{ game.score_a }}{% endif %}
+</div><div class="record {% if game.winner == 2 %}fw-bold{% endif %}">
+{% if game.team_b %}{{ game.team_b }}{% elif seeds.2 %}{{ seeds.2.pool }} · Place {{ seeds.2.position }}{% elif sources.2 %}{% if sources.2.receives_loser %}Loser{% else %}Winner{% endif %} of <a href="{% url 'match' sources.2.source_id %}">match {{ sources.2.source_id }}</a>{% else %}Bye{% endif %}{% if game.score_b != None %} · {{ game.score_b }}{% endif %}
+</div>{% if game.court %}<small class="meta">{{ game.starts_at|date:"M j, g:i A" }} · {{ game.court.name }}</small>{% endif %}
+ {% if game.score_action %}<a class="btn btn-outline-primary btn-sm" href="{{ game.score_action.1 }}">{{ game.score_action.0 }}</a>{% endif %}</article>{% endfor %}</section>{% endfor %}
+</div>
+{% endblock %}

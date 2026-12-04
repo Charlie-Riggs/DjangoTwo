@@ -1,0 +1,6 @@
+<ol class="wizard-steps" aria-label="Competition setup">
+<li>{% if wizard_step == 1 %}<span aria-current="step">Competition</span>{% elif wizard_event %}<a href="{% url 'edit_competition' wizard_event.pk %}?wizard=1">Competition</a>{% else %}Competition{% endif %}</li>
+<li>{% if wizard_step == 2 %}<span aria-current="step">Divisions, rules and fees</span>{% elif wizard_division %}<a href="{% url 'edit_division' wizard_event.pk wizard_division.pk %}?wizard=1">Divisions, rules and fees</a>{% elif wizard_event %}<a href="{% url 'new_division' wizard_event.pk %}?wizard=1">Divisions, rules and fees</a>{% else %}Divisions, rules and fees{% endif %}</li>
+<li>{% if wizard_step == 3 %}<span aria-current="step">Sessions and courts</span>{% elif wizard_division %}{% with session=wizard_division.sessions.first %}{% if session %}<a href="{% url 'update_session' wizard_division.pk session.pk %}?wizard=1">Sessions and courts</a>{% else %}<a href="{% url 'edit_session' wizard_division.pk %}?wizard=1">Sessions and courts</a>{% endif %}{% endwith %}{% else %}Sessions and courts{% endif %}</li>
+<li>{% if wizard_step == 4 %}<span aria-current="step">Review and publish</span>{% elif wizard_division %}<a href="{% url 'wizard_review' wizard_event.pk %}">Review and publish</a>{% else %}Review and publish{% endif %}</li>
+</ol>

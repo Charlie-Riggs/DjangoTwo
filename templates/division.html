@@ -1,0 +1,22 @@
+{% extends "base.html" %}
+{% block title %}{{ division }}{% endblock %}
+{% block content %}
+<a href="{{ division.competition.get_absolute_url }}">{{ division.competition }}</a>
+<h1 class="mt-2">{{ division }}</h1><p class="meta">{{ division.get_format_display }}</p>
+{% if version %}
+{% if has_bracket %}<p><a class="btn btn-primary" href="{% url 'bracket' version.pk %}">Tournament bracket</a></p>{% endif %}
+{% if version.pool_assignments %}<nav class="actions" aria-label="Pools"><a href="?ranking={{ ranking }}">All matches</a>{% for pool in version.pool_assignments %}<a href="?stage={{ pool|urlencode }}&ranking={{ ranking }}">{{ pool }}</a>{% endfor %}</nav>{% endif %}
+{% if division.sessions.count > 1 %}<nav class="actions mt-2" aria-label="Sessions">
+<a href="?ranking={{ ranking }}{% if stage %}&stage={{ stage|urlencode }}{% endif %}">All sessions</a>
+{% for session in division.sessions.all %}<a href="?ranking={{ ranking }}&session={{ session.pk }}{% if stage %}&stage={{ stage|urlencode }}{% endif %}" {% if selected_session == session %}aria-current="page"{% endif %}>{{ session }}</a>{% endfor %}</nav>{% endif %}
+<h2>{% if stage %}{{ stage }} schedule{% else %}Schedule and results{% endif %}</h2>
+{% include "schedule_filters.html" %}
+<div class="panel">{% include "match_table.html" %}</div>
+<h2>Standings{% if stage %} · {{ stage }}{% endif %}</h2>
+<p class="meta">Official ranking by {{ division.get_ranking_display|lower }}. Ties are resolved using point differential, calculated as points scored minus points allowed. Forfeits count toward wins and losses without points.</p>
+<div class="actions mb-2"><a class="btn {% if ranking == 'wins' %}btn-primary{% else %}btn-outline-primary{% endif %}" href="?ranking=wins{% if stage %}&stage={{ stage|urlencode }}{% endif %}{% if selected_session %}&session={{ selected_session.pk }}{% endif %}">Wins and losses</a>
+<a class="btn {% if ranking == 'points' %}btn-primary{% else %}btn-outline-primary{% endif %}" href="?ranking=points{% if stage %}&stage={{ stage|urlencode }}{% endif %}{% if selected_session %}&session={{ selected_session.pk }}{% endif %}">Total points</a></div>
+<div class="panel table-responsive"><table class="table"><thead><tr><th scope="col">Rank</th><th scope="col">Team / Player</th><th scope="col">Played</th><th scope="col">Wins</th><th scope="col">Losses</th><th scope="col">Win %</th><th scope="col">Scored</th><th scope="col">Allowed</th><th scope="col">Differential</th><th scope="col">Forfeits</th></tr></thead>
+<tbody>{% for row in rows %}<tr><td>{{ row.rank }}</td><th scope="row">{{ row.name }}{% if stage %} <small class="meta">#{{ row.key }}</small>{% endif %}</th><td>{{ row.played }}</td><td>{{ row.wins }}</td><td>{{ row.losses }}</td><td>{{ row.percentage }}%</td><td>{{ row.scored }}</td><td>{{ row.allowed }}</td><td>{{ row.differential }}</td><td>{{ row.forfeits }}</td></tr>{% endfor %}</tbody></table></div>
+{% else %}<p class="panel">The schedule has yet to be published.</p>{% endif %}
+{% endblock %}
